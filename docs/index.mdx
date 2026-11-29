@@ -1,42 +1,330 @@
 ---
-title: RushDB 3 documentation
-sidebar_label: Overview
+title: Get started with RushDB
+sidebar_label: Get started
 slug: /
-description: RushDB 3 — the database for AI. One database for your records, their relationships, and search over them, on RushDB Cloud or self-hosted.
+description: Run the RushDB engine with two commands and connect Claude Code, Codex, Cursor, VS Code or Claude Desktop to it through the RushDB MCP server.
 ---
 
-# RushDB 3
+import Tabs from '@site/src/components/LanguageTabs'
+import ThemeTabs from '@theme/Tabs'
+import TabItem from '@theme/TabItem'
 
-RushDB is the database for AI. Push JSON and get connected records you can filter, traverse, aggregate, and search by keywords, by meaning, or both, without designing a schema first.
+# Get started with RushDB
 
-RushDB 3 runs on its own engine: a single Rust binary, `rushdb`, with its own storage, query planner, and vector and text indexes. You can use it two ways:
+RushDB is the database for AI. You push JSON, and RushDB stores it as connected records that you can filter, traverse, aggregate and search by keywords or by meaning. This page gets you to a running engine on your machine and an AI client connected to it, in about five minutes.
 
-| | **RushDB Cloud** | **Self-hosted engine** |
-| --- | --- | --- |
-| What it is | The managed service at [app.rushdb.com](https://app.rushdb.com): the engine plus the dashboard, managed embeddings and AI features | The Apache-2.0 engine on your own infrastructure |
-| Connect with | An API key: SDKs, REST API, MCP (local or hosted) | The engine URL and token: SDKs and MCP in direct mode, or the engine's own HTTP, PostgreSQL wire, Bolt and gRPC interfaces |
+## Let your agent set it up
 
-The engine is the part of RushDB you can self-host. The dashboard, managed embeddings and the AI features — natural-language search, relationship-pattern suggestions — are part of RushDB Cloud.
+If you use a coding agent such as Claude Code, Codex or Cursor, paste this prompt into it. The agent installs the MCP server and the agent skills, and it starts a local engine or uses RushDB Cloud. The same instructions are at [rushdb.com/agent-setup](https://rushdb.com/agent-setup).
 
-## Start here
+```text
+Set up RushDB as this project's database.
 
-| I want to… | Go to |
+1. Install the RushDB MCP server (@rushdb/mcp-server) and the RushDB agent skills (github.com/rush-db/skills).
+2. Use RushDB Cloud with an API key from app.rushdb.com, or a local engine:
+   curl -fsSL https://rushdb.com/install.sh | sh && rushdb up
+   (direct mode: engine URL http://127.0.0.1:3000, token local-token)
+3. Before writing any query, read the schema catalog (labels, properties, types, relationship shapes) and use only fields that exist.
+4. Docs: https://docs.rushdb.com/
+```
+
+To set it up by hand, follow the three steps below.
+
+## 1. Run the engine
+
+Install the `rushdb` binary and start a local node in your project directory:
+
+```bash
+curl -fsSL https://rushdb.com/install.sh | sh
+rushdb up
+```
+
+If your shell can't find `rushdb` yet, open a new terminal, or run `export PATH="$HOME/.rushdb/bin:$PATH"`. The install script works on Linux and macOS.
+
+`rushdb up` prints where the node listens and which token it accepts, then keeps running in the foreground:
+
+```text
+RushDB 3.0.16
+  HTTP     http://127.0.0.1:3000
+  Postgres postgresql://127.0.0.1:5432
+  Data     /home/you/my-app/.rushdb
+  Token    local-token (local default; set --token or RUSHDB_TOKEN)
+Press Ctrl+C to stop.
+```
+
+Leave it running, and use a second terminal for the next steps. The node keeps its data in `./.rushdb` and listens only on `127.0.0.1`, so the default token `local-token` is fine on your own machine. Set your own token before anything else can reach the node; see [Go to production](#go-to-production).
+
+To check that the node is up, run `rushdb health`.
+
+<details>
+<summary>Other ways to run it: Homebrew, Docker, RushDB Cloud</summary>
+
+<ThemeTabs groupId="engine-run">
+  <TabItem value="homebrew" label="Homebrew" default>
+
+```bash
+brew install rush-db/tap/rushdb
+rushdb up
+```
+
+The node prints the same summary and uses the token `local-token`.
+
+  </TabItem>
+  <TabItem value="docker" label="Docker">
+
+Inside a container the engine listens on all interfaces, so it refuses to start with the default token. Create a token, start the container, and print the token:
+
+```bash
+export RUSHDB_TOKEN="$(openssl rand -hex 32)"
+docker run -d --name rushdb \
+  -p 127.0.0.1:3000:3000 -p 127.0.0.1:5432:5432 \
+  -v rushdb-data:/data \
+  -e RUSHDB_TOKEN="$RUSHDB_TOKEN" \
+  rushdb/rushdb
+echo "$RUSHDB_TOKEN"
+```
+
+In the next steps, use this token in place of `local-token`.
+
+  </TabItem>
+  <TabItem value="cloud" label="RushDB Cloud">
+
+RushDB Cloud runs the engine for you and adds the dashboard, managed embeddings and natural-language search.
+
+1. Sign up at [app.rushdb.com](https://app.rushdb.com) and create a project.
+2. Create an API key in the project.
+
+In the next step, replace the three `RUSHDB_*` variables with one: `RUSHDB_API_KEY` set to your API key. Claude.ai and ChatGPT connect to RushDB Cloud without an API key.
+
+  </TabItem>
+</ThemeTabs>
+
+Cargo, release archives and source builds are in [Installation](./engine/getting-started/installation.md). To choose between Cloud and your own engine, see [RushDB Cloud or a self-hosted engine](./learn/tutorials/use-cases/cloud-vs-self-hosted.mdx).
+
+</details>
+
+## 2. Connect an MCP client
+
+The RushDB MCP server, `@rushdb/mcp-server`, gives an AI client tools to read and write your records. Your client starts it with `npx`, so you need Node.js 18 or newer. Each snippet below connects to the engine from step 1 in direct mode, with the URL `http://127.0.0.1:3000` and the token `local-token`.
+
+<ThemeTabs groupId="mcp-client">
+  <TabItem value="claude-code" label="Claude Code" default>
+
+```bash
+claude mcp add rushdb \
+  -e RUSHDB_MODE=direct \
+  -e RUSHDB_ENGINE_URL=http://127.0.0.1:3000 \
+  -e RUSHDB_ENGINE_TOKEN=local-token \
+  -- npx -y @rushdb/mcp-server
+```
+
+The command adds the server for the current project. Add `--scope user` after `add` to use it in every project. Run `/mcp` in Claude Code to see the server and its status.
+
+  </TabItem>
+  <TabItem value="codex" label="Codex">
+
+```bash
+codex mcp add rushdb \
+  --env RUSHDB_MODE=direct \
+  --env RUSHDB_ENGINE_URL=http://127.0.0.1:3000 \
+  --env RUSHDB_ENGINE_TOKEN=local-token \
+  -- npx -y @rushdb/mcp-server
+```
+
+The command writes the server to `~/.codex/config.toml`, so every Codex session can use it.
+
+  </TabItem>
+  <TabItem value="cursor" label="Cursor">
+
+[Add RushDB to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=rushdb&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBydXNoZGIvbWNwLXNlcnZlciJdLCJlbnYiOnsiUlVTSERCX01PREUiOiJkaXJlY3QiLCJSVVNIREJfRU5HSU5FX1VSTCI6Imh0dHA6Ly8xMjcuMC4wLjE6MzAwMCIsIlJVU0hEQl9FTkdJTkVfVE9LRU4iOiJsb2NhbC10b2tlbiJ9fQ==) opens Cursor with this server filled in. To add it by hand, put this in `.cursor/mcp.json` in your project, or in `~/.cursor/mcp.json` for every project:
+
+```json title=".cursor/mcp.json"
+{
+  "mcpServers": {
+    "rushdb": {
+      "command": "npx",
+      "args": ["-y", "@rushdb/mcp-server"],
+      "env": {
+        "RUSHDB_MODE": "direct",
+        "RUSHDB_ENGINE_URL": "http://127.0.0.1:3000",
+        "RUSHDB_ENGINE_TOKEN": "local-token"
+      }
+    }
+  }
+}
+```
+
+  </TabItem>
+  <TabItem value="vscode" label="VS Code">
+
+Put this in `.vscode/mcp.json` in your workspace. VS Code uses the key `servers`, not `mcpServers`:
+
+```json title=".vscode/mcp.json"
+{
+  "servers": {
+    "rushdb": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@rushdb/mcp-server"],
+      "env": {
+        "RUSHDB_MODE": "direct",
+        "RUSHDB_ENGINE_URL": "http://127.0.0.1:3000",
+        "RUSHDB_ENGINE_TOKEN": "local-token"
+      }
+    }
+  }
+}
+```
+
+To add it to your user profile for every workspace instead, run:
+
+```bash
+code --add-mcp '{"name":"rushdb","type":"stdio","command":"npx","args":["-y","@rushdb/mcp-server"],"env":{"RUSHDB_MODE":"direct","RUSHDB_ENGINE_URL":"http://127.0.0.1:3000","RUSHDB_ENGINE_TOKEN":"local-token"}}'
+```
+
+Use the tools in Copilot Chat's agent mode.
+
+  </TabItem>
+  <TabItem value="claude-desktop" label="Claude Desktop">
+
+Open **Settings → Developer → Edit Config**, or open the file yourself:
+
+| OS | Config file |
 | --- | --- |
-| Try RushDB in five minutes | [Get Started](./get-started/index.mdx) → [Quick Tutorial](./get-started/quick-tutorial.mdx) |
-| Choose between Cloud and self-hosting | [RushDB Cloud or a self-hosted engine](./learn/tutorials/use-cases/cloud-vs-self-hosted.mdx) |
-| Connect an app, an MCP client or an agent | [Connect](./connect/index.mdx) |
-| Learn records, relationships and SearchQuery | [Learn](./learn/records-and-queries/index.mdx) |
-| Add keyword, semantic or hybrid search | [Search](./learn/semantic-search/semantic-search.mdx) |
-| Install and operate the engine | [Engine manual](./engine/README.md) |
-| Upgrade from RushDB 2.x | [Migrate from 2.x](./migration/from-2x.mdx) |
+| macOS | `~/Library/Application Support/Claude/claude_desktop_config.json` |
+| Windows | `%APPDATA%\Claude\claude_desktop_config.json` |
+| Linux | `~/.config/Claude/claude_desktop_config.json` |
 
-## What's new in RushDB 3
+```json title="claude_desktop_config.json"
+{
+  "mcpServers": {
+    "rushdb": {
+      "command": "npx",
+      "args": ["-y", "@rushdb/mcp-server"],
+      "env": {
+        "RUSHDB_MODE": "direct",
+        "RUSHDB_ENGINE_URL": "http://127.0.0.1:3000",
+        "RUSHDB_ENGINE_TOKEN": "local-token"
+      }
+    }
+  }
+}
+```
 
-- **A database of its own.** RushDB 2.x was an application layer over Neo4j. RushDB 3 is a standalone engine with its own storage, write-ahead log, MVCC transactions, backups and replication.
-- **Self-host the engine.** One binary or container, installed with a script, Homebrew, Docker or Cargo. The SDKs and MCP server connect to it directly.
-- **Keyword and hybrid search.** BM25 text indexes, and hybrid search that fuses vector and keyword rankings (RRF or DBSF) inside one filter.
-- **Named embedding indexes** and faster vector search: exact for small indexes, ANN for large ones, with a report of which ran.
-- **More ways in.** On a self-hosted engine: SQL over the PostgreSQL wire protocol, openCypher over Bolt, ISO GQL, Gremlin, SQL/PGQ, Mongo-style statements, and gRPC.
-- **Transactions staged in the engine,** with records named by id, and clear refusals for writes that can't be staged.
+Quit Claude Desktop completely and start it again to load the server.
 
-See the [migration guide](./migration/from-2x.mdx) for what changed in the SDKs.
+  </TabItem>
+  <TabItem value="hosted" label="Claude.ai and ChatGPT">
+
+Web clients can't start a local process, so they can't reach an engine on your machine. They connect to RushDB Cloud through the hosted MCP server:
+
+```text
+https://mcp.rushdb.com/mcp
+```
+
+- **Claude.ai:** open **Settings → Integrations → Add integration**, enter the URL, and sign in with your RushDB account.
+- **ChatGPT:** open **Settings → Connectors → Add connector**, enter the URL, and sign in with your RushDB account.
+
+Keep `/mcp` at the end of the URL. The sign-in asks which project to expose and whether the client may write. See [Hosted OAuth](./connect/mcp.mdx#hosted-oauth-no-installation).
+
+  </TabItem>
+</ThemeTabs>
+
+:::note Another token, or RushDB Cloud
+If you started the engine with your own token, or in Docker, put that token in `RUSHDB_ENGINE_TOKEN`. For RushDB Cloud, drop the three `RUSHDB_*` variables and set `RUSHDB_API_KEY` to your API key instead. All settings are in the [MCP configuration reference](./connect/mcp.mdx#local-configuration-reference).
+:::
+
+## 3. Check the connection
+
+Start a new session in your client and ask:
+
+```text
+Call getSchemaMarkdown and show me what labels exist in my RushDB project.
+```
+
+A new engine returns an empty schema. That means the client is connected: there are no records yet. If the call fails, see [Troubleshooting](./connect/mcp.mdx#troubleshooting).
+
+Optionally, install the RushDB agent skills. They teach the agent to read the schema first and to build correct queries:
+
+```bash
+npx skills add rush-db/skills
+```
+
+Start a new session after you install them. See [Agent skills](./connect/skills.mdx) and [Agent memory](./learn/agent-memory/quickstart.mdx).
+
+## Next steps
+
+### Use it from code
+
+The TypeScript and Python SDKs connect to the same engine in direct mode:
+
+<Tabs groupId="programming-language">
+  <TabItem value="python" label="Python">
+
+```bash
+pip install rushdb
+```
+
+```python
+from rushdb import RushDB
+
+db = RushDB("local-token", direct=True, engine_url="http://127.0.0.1:3000")
+
+db.records.import_json(
+    {"name": "Search revamp", "TASK": [{"title": "Measure search latency", "status": "pending"}]},
+    label="PROJECT",
+)
+print(db.records.find({"labels": ["TASK"], "where": {"status": "pending"}}).total)  # 1
+```
+
+  </TabItem>
+  <TabItem value="typescript" label="TypeScript">
+
+```bash
+npm install @rushdb/javascript-sdk
+```
+
+```typescript
+import RushDB from '@rushdb/javascript-sdk'
+
+const db = new RushDB('local-token', { direct: true, engineUrl: 'http://127.0.0.1:3000' })
+
+await db.records.importJson({
+  label: 'PROJECT',
+  data: { name: 'Search revamp', TASK: [{ title: 'Measure search latency', status: 'pending' }] }
+})
+console.log((await db.records.find({ labels: ['TASK'], where: { status: 'pending' } })).total) // 1
+```
+
+  </TabItem>
+</Tabs>
+
+The [Quick tutorial](./get-started/quick-tutorial.mdx) continues with queries across relationships, aggregations and search. The [SDK guide](./connect/sdks.mdx) covers both SDKs.
+
+### Query with SQL
+
+`rushdb up` also serves SQL over the PostgreSQL wire protocol on port 5432. Connect with `psql`, with the token as the password:
+
+```bash
+PGPASSWORD=local-token psql "host=127.0.0.1 port=5432 user=rushdb dbname=rushdb sslmode=disable"
+```
+
+Labels appear as tables and properties as columns, so `SELECT title FROM task;` works after the SDK example above. See [SQL and Cypher clients](./connect/sql-and-cypher.mdx).
+
+### Go to production
+
+Before the engine runs anywhere other than your own machine, replace `local-token` with a secret token:
+
+```bash
+export RUSHDB_TOKEN="$(openssl rand -hex 32)"
+rushdb up
+```
+
+Then add TLS, backups and monitoring. [Deploy RushDB](./deploy.mdx) lists the install channels and ready-made configurations, and the engine manual covers [security](./engine/operations/security.md), [deployment](./engine/operations/deployment.md) and [backup and restore](./engine/operations/backup-and-restore.md).
+
+### More
+
+- [RushDB Cloud or a self-hosted engine](./learn/tutorials/use-cases/cloud-vs-self-hosted.mdx): what each offers and how to move between them.
+- [What's new in RushDB 3](./migration/whats-new.mdx) and [Migrate from 2.x](./migration/from-2x.mdx).
+- [Connect](./connect/index.mdx): SDKs, MCP, agents, LangChain, LlamaIndex and other integrations.
+- [Learn](./learn/records-and-queries/index.mdx): records, relationships, SearchQuery and search.

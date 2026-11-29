@@ -149,7 +149,7 @@ The client redirects you to RushDB to sign in with OAuth and receives a scoped t
   </TabItem>
   <TabItem value="direct" label="Self-hosted engine">
 
-Point a local stdio client at your own engine. Direct mode runs over stdio only:
+Point a local stdio client at your own engine. Direct mode runs over stdio only. `local-token` is the token of a local `rushdb up`; if you started the engine with your own token, use that one:
 
 ```json
 {
@@ -160,7 +160,7 @@ Point a local stdio client at your own engine. Direct mode runs over stdio only:
       "env": {
         "RUSHDB_MODE": "direct",
         "RUSHDB_ENGINE_URL": "http://127.0.0.1:3000",
-        "RUSHDB_ENGINE_TOKEN": "<your-engine-token>"
+        "RUSHDB_ENGINE_TOKEN": "local-token"
       }
     }
   }

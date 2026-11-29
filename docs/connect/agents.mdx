@@ -11,13 +11,20 @@ RushDB gives agents a structured data layer, a traversable graph, and persistent
 
 ## Fastest setup: Give the agent the guide
 
-For an MCP-capable agent, send:
+Paste this prompt into a coding agent such as Claude Code, Codex or Cursor. It is the same prompt as on [Get started](../index.mdx):
 
-```
-Fetch https://rushdb.com/agent-setup and follow the instructions exactly.
+```text
+Set up RushDB as this project's database.
+
+1. Install the RushDB MCP server (@rushdb/mcp-server) and the RushDB agent skills (github.com/rush-db/skills).
+2. Use RushDB Cloud with an API key from app.rushdb.com, or a local engine:
+   curl -fsSL https://rushdb.com/install.sh | sh && rushdb up
+   (direct mode: engine URL http://127.0.0.1:3000, token local-token)
+3. Before writing any query, read the schema catalog (labels, properties, types, relationship shapes) and use only fields that exist.
+4. Docs: https://docs.rushdb.com/
 ```
 
-The machine-readable setup guide walks the agent through MCP connection, schema discovery, memory labels, nested record linking, recall patterns, and semantic search.
+For a longer, machine-readable guide, send `Fetch https://rushdb.com/agent-setup and follow the instructions exactly.` It walks the agent through MCP connection, schema discovery, memory labels, nested record linking, recall patterns, and semantic search.
 
 ## Coding assistant: MCP + skills + memory
 

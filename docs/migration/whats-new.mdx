@@ -1,0 +1,24 @@
+---
+title: What's new in RushDB 3
+sidebar_label: What's new in RushDB 3
+description: What changed in RushDB 3, from the standalone engine you can self-host to keyword and hybrid search, named vector indexes and SQL and Cypher access.
+sidebar_position: 0
+---
+
+# What's new in RushDB 3
+
+RushDB 3 runs on its own engine: a single Rust binary, `rushdb`, with its own storage, query planner, and vector and text indexes. RushDB Cloud runs the same engine, and you can run it yourself.
+
+- **A database of its own.** RushDB 2.x was an application layer over Neo4j. RushDB 3 is a standalone engine with its own storage, write-ahead log, MVCC transactions, backups and replication.
+- **Self-host the engine.** One binary or container, installed with a script, Homebrew, Docker or Cargo. The SDKs and MCP server connect to it directly.
+- **Keyword and hybrid search.** BM25 text indexes, and hybrid search that fuses vector and keyword rankings (RRF or DBSF) inside one filter.
+- **Named embedding indexes** and faster vector search: exact for small indexes, ANN for large ones, with a report of which ran.
+- **More ways in.** On a self-hosted engine: SQL over the PostgreSQL wire protocol, openCypher over Bolt, ISO GQL, Gremlin, SQL/PGQ, Mongo-style statements, and gRPC.
+- **Transactions staged in the engine,** with records named by id, and clear refusals for writes that can't be staged.
+
+The dashboard, managed embeddings and the AI features, such as natural-language search and relationship-pattern suggestions, are part of RushDB Cloud. See [RushDB Cloud or a self-hosted engine](../learn/tutorials/use-cases/cloud-vs-self-hosted.mdx).
+
+## Next steps
+
+- [Get started](../index.mdx): run the engine and connect an MCP client.
+- [Migrate from 2.x](./from-2x.mdx): what changed in the SDKs and the MCP server.

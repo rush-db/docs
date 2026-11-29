@@ -17,7 +17,7 @@ The self-hosted RushDB is the engine: `rushdb`, one self-contained, Apache-2.0 b
 
 | Channel | Command | Notes |
 | --- | --- | --- |
-| Install script | `curl -fsSL https://raw.githubusercontent.com/rush-db/rushdb/main/install.sh \| sh` | Linux and macOS; verifies the SHA-256 checksum, and the Sigstore signature when `cosign` is installed |
+| Install script | `curl -fsSL https://rushdb.com/install.sh \| sh` | Linux and macOS; verifies the SHA-256 checksum, and the Sigstore signature when `cosign` is installed |
 | Homebrew | `brew install rush-db/tap/rushdb` | `brew services start rushdb` runs it in the background |
 | Docker | `docker run rushdb/rushdb` (also `ghcr.io/rush-db/rushdb`) | `linux/amd64` and `linux/arm64`, non-root; tags `3.0.16`, `3.0`, `3`; signed, with SBOM and provenance |
 | Cargo | `cargo binstall rushdb-server` or `cargo install rushdb-server --locked` | `cargo install` needs a C/C++ compiler. 3.0.14, 3.0.15 and 3.0.16 are not on crates.io, so Cargo installs 3.0.13; use another channel for them |
@@ -34,9 +34,17 @@ The engine's distribution channels open with its first 3.x release.
 
 ### Start a node
 
+On your own machine, `rushdb up` is enough. It binds `127.0.0.1:3000`, keeps its data in `./.rushdb`, and accepts the token `local-token`:
+
+```bash
+rushdb up
+```
+
+Anywhere else, start it with a secret token, and give clients the same token:
+
 ```bash
 export RUSHDB_TOKEN="$(openssl rand -hex 32)"
-rushdb up --data-dir ./rushdb-data      # local: binds 127.0.0.1:3000
+rushdb up --data-dir ./rushdb-data
 ```
 
 or in a container:

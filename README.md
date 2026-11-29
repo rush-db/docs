@@ -99,7 +99,8 @@ The repository serves both documentation generations at once. The default genera
 
 | Path in `docs/` | Content | Source |
 | --- | --- | --- |
-| `index.mdx`, `get-started/`, `deploy.mdx` | Overview, choosing Cloud or self-hosting, quick tutorial, distribution channels | This repository |
+| `index.mdx`, `get-started/`, `deploy.mdx` | Get started (run the engine, connect an MCP client), quick tutorial, distribution channels | This repository |
+| `migration/` | What's new in RushDB 3, migrating from 2.x | This repository |
 | `connect/` | SDKs (Cloud and direct mode), MCP, skills, agent memory integrations | This repository |
 | `learn/` | Records, SearchQuery, relationships, keyword/semantic/hybrid search, agent memory, tutorials, SDK/MCP/REST references | This repository |
 | `rushdb-cloud/` | What RushDB Cloud adds, API keys, projects | This repository |
