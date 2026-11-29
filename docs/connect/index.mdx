@@ -31,7 +31,7 @@ The TypeScript and Python SDKs have one API for both. On RushDB Cloud, pass an A
 import RushDB from '@rushdb/javascript-sdk'
 
 const db = new RushDB(process.env.RUSHDB_API_KEY!) // RushDB Cloud
-// const db = new RushDB(process.env.RUSHDB_TOKEN!, { direct: true, engineUrl: 'http://127.0.0.1:3000' })
+// const db = new RushDB('local-token', { direct: true, engineUrl: 'http://127.0.0.1:3000' }) // a local `rushdb up`
 
 await db.records.importJson({
   label: 'PROJECT',

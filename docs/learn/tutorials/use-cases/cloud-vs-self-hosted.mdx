@@ -86,11 +86,11 @@ Choose a self-hosted engine when:
 Install and start the engine (see [Installation](../../../engine/getting-started/installation.md) for Homebrew, Docker, Cargo and release archives):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/rush-db/rushdb/main/install.sh | sh
-RUSHDB_TOKEN="$(openssl rand -hex 32)" rushdb up --data-dir ./rushdb-data
+curl -fsSL https://rushdb.com/install.sh | sh
+rushdb up
 ```
 
-Then connect the SDK in direct mode with the same token:
+A local `rushdb up` keeps its data in `./.rushdb`, listens on `http://127.0.0.1:3000` and accepts the token `local-token`. Connect the SDK in direct mode with that token:
 
 <Tabs groupId="programming-language">
 <TabItem value="typescript" label="TypeScript">
@@ -98,7 +98,7 @@ Then connect the SDK in direct mode with the same token:
 ```typescript
 import RushDB from '@rushdb/javascript-sdk'
 
-const db = new RushDB(process.env.RUSHDB_TOKEN!, {
+const db = new RushDB('local-token', {
   direct: true,
   engineUrl: 'http://127.0.0.1:3000'
 })
@@ -108,16 +108,15 @@ const db = new RushDB(process.env.RUSHDB_TOKEN!, {
 <TabItem value="python" label="Python">
 
 ```python
-import os
 from rushdb import RushDB
 
-db = RushDB(os.environ["RUSHDB_TOKEN"], direct=True, engine_url="http://127.0.0.1:3000")
+db = RushDB("local-token", direct=True, engine_url="http://127.0.0.1:3000")
 ```
 
 </TabItem>
 </Tabs>
 
-In direct mode a Cloud-only method throws `CloudOnlyError` before sending anything, and no request ever goes to RushDB Cloud. For production, read [Deployment](../../../engine/operations/deployment.md), [Security](../../../engine/operations/security.md) and [Backup and restore](../../../engine/operations/backup-and-restore.md) in the engine manual.
+In direct mode a Cloud-only method throws `CloudOnlyError` before sending anything, and no request ever goes to RushDB Cloud. Before anything other than your own machine can reach the engine, start it with a secret token (`RUSHDB_TOKEN="$(openssl rand -hex 32)" rushdb up`) and pass that token to the SDK. For production, read [Deployment](../../../engine/operations/deployment.md), [Security](../../../engine/operations/security.md) and [Backup and restore](../../../engine/operations/backup-and-restore.md) in the engine manual.
 
 ---
 
@@ -166,6 +165,6 @@ Keep vector search portable by searching with a `queryVector` from your own mode
 
 ## Next steps
 
-- [Get started](../../../get-started/index.mdx) — the shortest path on Cloud or on your own engine
+- [Get started](../../../index.mdx) — run the engine and connect an MCP client on one page
 - [SDKs](../../../connect/sdks.mdx) — direct mode configuration and the feature matrix
 - [Engine manual](../../../engine/README.md) — everything about running `rushdb`

@@ -70,6 +70,8 @@ docker run -d --name rushdb \
 </TabItem>
 </Tabs>
 
+The examples on this page read the engine token from `RUSHDB_TOKEN`. A local `rushdb up` started without a token of its own accepts `local-token`, so run `export RUSHDB_TOKEN=local-token` first. The Docker image needs a token of your own: `export RUSHDB_TOKEN="$(openssl rand -hex 32)"` before `docker run`.
+
 Listing `--languages` replaces the default set, so name `sql` to keep the PostgreSQL wire listener. Add `--grpc-port 50051` for gRPC. The engine logs the ports it bound: `rushdb listening http_port=3000 pgwire_port=5432 grpc_port=0 bolt_port=7687`.
 
 ## SQL over the PostgreSQL wire

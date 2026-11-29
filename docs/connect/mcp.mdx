@@ -123,14 +123,13 @@ Add `.vscode/mcp.json`:
 
 ## Self-hosted engine: Direct mode {#self-hosted-engine-direct-mode}
 
-Direct mode connects a local stdio MCP client to a RushDB engine you run. It needs no RushDB Cloud account, API key, dashboard or OAuth. Start the engine with a token:
+Direct mode connects a local stdio MCP client to a RushDB engine you run. It needs no RushDB Cloud account, API key, dashboard or OAuth. Start the engine:
 
 ```bash
-export RUSHDB_TOKEN="$(openssl rand -hex 32)"
-rushdb up --data-dir ./rushdb-data
+rushdb up
 ```
 
-Then configure the MCP server with the same token:
+A local `rushdb up` listens on `http://127.0.0.1:3000` and accepts the token `local-token`. Configure the MCP server with that URL and token:
 
 ```json
 {
@@ -141,11 +140,21 @@ Then configure the MCP server with the same token:
       "env": {
         "RUSHDB_MODE": "direct",
         "RUSHDB_ENGINE_URL": "http://127.0.0.1:3000",
-        "RUSHDB_ENGINE_TOKEN": "your-engine-token"
+        "RUSHDB_ENGINE_TOKEN": "local-token"
       }
     }
   }
 }
+```
+
+The `mcpServers` block above works in Claude Desktop and Cursor. [Get started](../index.mdx#2-connect-an-mcp-client) has the one-line commands for Claude Code (`claude mcp add`) and Codex (`codex mcp add`), the VS Code file, and the config path of each client.
+
+To use your own token, start the engine with it and put the same value in `RUSHDB_ENGINE_TOKEN`. Use your own token whenever something other than your own machine can reach the engine, and always in Docker, where the engine refuses the default token:
+
+```bash
+export RUSHDB_TOKEN="$(openssl rand -hex 32)"
+rushdb up
+echo "$RUSHDB_TOKEN"   # the value for RUSHDB_ENGINE_TOKEN
 ```
 
 Direct mode offers every tool whose work the engine does:

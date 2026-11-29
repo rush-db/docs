@@ -10,7 +10,7 @@ import TabItem from '@theme/TabItem'
 
 # Quick tutorial
 
-This tutorial stores a small project graph, queries it, and searches it. Every step runs unchanged on RushDB Cloud and on a self-hosted engine; only the connection differs. You need a database from [Get Started](./index.mdx).
+This tutorial stores a small project graph, queries it, and searches it. Every step runs unchanged on RushDB Cloud and on a self-hosted engine; only the connection differs. Start an engine with `rushdb up`, or get a RushDB Cloud API key, as shown in [Get started](../index.mdx).
 
 ## 1. Install and connect
 
@@ -26,7 +26,7 @@ import RushDB from '@rushdb/javascript-sdk'
 
 const db = process.env.RUSHDB_API_KEY
   ? new RushDB(process.env.RUSHDB_API_KEY) // RushDB Cloud
-  : new RushDB(process.env.RUSHDB_TOKEN!, { direct: true, engineUrl: 'http://127.0.0.1:3000' }) // self-hosted
+  : new RushDB('local-token', { direct: true, engineUrl: 'http://127.0.0.1:3000' }) // self-hosted: the token of `rushdb up`
 ```
 
   </TabItem>
@@ -43,11 +43,13 @@ from rushdb import RushDB
 if os.environ.get("RUSHDB_API_KEY"):
     db = RushDB(os.environ["RUSHDB_API_KEY"])  # RushDB Cloud
 else:
-    db = RushDB(os.environ["RUSHDB_TOKEN"], direct=True, engine_url="http://127.0.0.1:3000")  # self-hosted
+    db = RushDB("local-token", direct=True, engine_url="http://127.0.0.1:3000")  # self-hosted: the token of `rushdb up`
 ```
 
   </TabItem>
 </Tabs>
+
+`local-token` is the token a local `rushdb up` accepts by default. If you started the engine with your own token, use that token instead.
 
 ## 2. Push nested JSON
 

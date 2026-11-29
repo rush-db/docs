@@ -2,12 +2,12 @@ import type { SidebarsConfig } from '@docusaurus/plugin-content-docs'
 
 const sidebars: SidebarsConfig = {
   docs: [
-    'index',
     {
       type: 'category',
       label: 'Get started',
       collapsible: false,
-      items: ['get-started/index', 'get-started/quick-tutorial', 'deploy']
+      link: { type: 'doc', id: 'index' },
+      items: ['get-started/quick-tutorial', 'deploy']
     },
     {
       type: 'category',
@@ -304,7 +304,7 @@ const sidebars: SidebarsConfig = {
       label: 'Migration',
       collapsible: true,
       collapsed: true,
-      items: ['migration/from-2x']
+      items: ['migration/whats-new', 'migration/from-2x']
     }
   ]
 }
