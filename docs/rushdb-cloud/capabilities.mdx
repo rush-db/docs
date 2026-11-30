@@ -20,4 +20,6 @@ RushDB Cloud runs the RushDB engine and adds the features below. On a self-hoste
 | **Hosted MCP with OAuth** | `https://mcp.rushdb.com/mcp` for ChatGPT, Claude.ai and other web clients. | The local MCP server in [direct mode](../connect/mcp.mdx#self-hosted-engine-direct-mode), over stdio. |
 | **Operations** | RushDB runs, upgrades and backs up the engine. | You do: see [Operations](../engine/operations/README.md) in the engine manual. |
 
+Every AI feature above (managed embeddings, natural-language search, relationship analysis) and [definitions](../learn/search-query/definitions.mdx) draws from one monthly allowance of AI credits per workspace. A typical Smart Search uses about 1 credit, and 10,000 embedding tokens make 1 credit. Automatic relationship analysis has a free daily budget per project; an analysis you start yourself uses credits. Allowances and rates are on [rushdb.com/pricing](https://rushdb.com/pricing).
+
 Everything else — records, relationships, SearchQuery, aggregations, imports, transactions, keyword, vector and hybrid search, raw openCypher — is the engine's, and works the same in both. See the [SDK feature matrix](../connect/sdks.mdx#what-each-mode-offers).

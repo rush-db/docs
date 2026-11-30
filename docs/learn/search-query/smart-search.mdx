@@ -160,6 +160,12 @@ await db.records.vectorSearch({
 
 ---
 
+## AI credits
+
+On RushDB Cloud each Smart Search uses AI credits from your plan's monthly allowance, by the size of the request. A typical search uses 1 credit; a large schema or a repaired statement uses more. When the model answers but the statement still fails validation after the repair, the search uses credits for the tokens the model spent. A provider error or timeout uses none. Allowances and rates are on [rushdb.com/pricing](https://rushdb.com/pricing).
+
+---
+
 ## Caveats and limitations
 
 Smart Search is a query-generation feature. Treat it like generated code:
