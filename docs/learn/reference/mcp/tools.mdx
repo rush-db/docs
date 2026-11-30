@@ -92,7 +92,7 @@ These tools need RushDB Cloud. In direct mode against a self-hosted engine they 
 
 | Tool | Level | Main inputs | Purpose |
 | --- | --- | --- | --- |
-| `smartSearch` | Read | `prompt*`, `currentQuery?` | Turn a natural-language request into a SearchQuery and run it. |
+| `smartSearch` | Read | `prompt*`, `limit?`, `skip?` | Turn a natural-language question into one read-only SQL statement, run it, and return the results with the SQL, a short title and any warnings. Uses AI credits on RushDB Cloud (about 1 per question). |
 | `getJoinCandidates` | Read | `labels?`, `minConfidence?` | Show which properties reference records of another label, with evidence, when the data has no relationships yet. |
 | `listRelationshipPatterns` | Read | none | List inferred patterns, schema relationship summaries, and analysis status. |
 | `analyzeRelationshipPatterns` | Write | none | Queue schema analysis with RushDB Cloud's language model. |
