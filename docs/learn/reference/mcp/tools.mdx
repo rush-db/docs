@@ -67,7 +67,7 @@ An asterisk marks a required input.
 | --- | --- | --- | --- |
 | `findRelationships` | Read | `where?`, `source?`, `target?`, `limit?`, `skip?`, `orderBy?` | Inspect edges. `where` filters edge type/properties; `source`/`target` filter endpoint records. |
 | `attachRelation` | Write | `sourceId*`, `targetId?`, `targetIds?`, `relationType?`, `direction?`, `properties?`, `transactionId?` | Create relationships between existing records. |
-| `updateRelation` | Destructive | `sourceId*`, `targetId?`, `targetIds?`, `relationType?`, `direction?`, `set?`, `unset?`, `types?` | Change or remove properties on existing relationships of one type. |
+| `updateRelation` | Destructive | `sourceId*`, `targetId?`, `targetIds?`, `relationType*`, `direction?`, `set?`, `unset?`, `types?` | Change or remove properties on existing relationships of one type. |
 | `detachRelation` | Destructive | `sourceId*`, `targetId?`, `targetIds?`, `relationType?`, `direction?` | Remove relationships between records: every type unless `relationType` is given, both ways unless `direction` is. |
 
 ## Vector, keyword and hybrid search
@@ -85,6 +85,14 @@ An asterisk marks a required input.
 | `createTextIndex` | Write | `label*`, `property*`, `name?`, `consistency?` | Declare a BM25 text index over one property, or `*` for every string. |
 | `deleteTextIndex` | Destructive | `name*` | Drop a text index by name. |
 | `textSearch` | Read | `query*`, `index?`, `property?`, `labels?`, `where?`, `allTerms?`, `phrase?`, `limit?`, `skip?` | Keyword (BM25) search over a text index, after exact filtering. |
+
+## Property indexes
+
+| Tool | Level | Main inputs | Purpose |
+| --- | --- | --- | --- |
+| `listIndexes` | Read | none | List the project's ordered and unique property indexes with their label, property, uniqueness and status. |
+| `createIndex` | Write | `label*`, `property*`, `unique?`, `name?` | Declare an ordered index on one property of a label for faster filters, ranges and sorting. `unique: true` also refuses writes that would give two records of the label the same value; it is refused while duplicates exist. |
+| `deleteIndex` | Destructive | `name*` | Drop a property index by name (from `listIndexes`). |
 
 ## RushDB Cloud: Smart search, joins and relationship patterns
 
