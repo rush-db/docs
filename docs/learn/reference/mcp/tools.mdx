@@ -2,12 +2,12 @@
 sidebar_position: 1
 title: MCP tools reference
 sidebar_label: All tools
-description: All 53 RushDB MCP tools grouped by task, with safety levels, OAuth scopes and main inputs for discovery, records, relationships, search and Cloud-only features.
+description: All 57 RushDB MCP tools grouped by task, with safety levels, OAuth scopes and main inputs for discovery, records, relationships, search and Cloud-only features.
 ---
 
 # MCP tools
 
-RushDB MCP exposes 53 tools on RushDB Cloud; in direct mode against a self-hosted engine, the 12 Cloud-only tools are not listed. Names below use the exact lower camel case identifiers published in the MCP manifest.
+RushDB MCP exposes 57 tools on RushDB Cloud; in direct mode against a self-hosted engine, the 12 Cloud-only tools are not listed. Names below use the exact lower camel case identifiers published in the MCP manifest.
 
 The connected MCP client receives the full JSON schema for each tool. This page is the quick reference for choosing the correct tool and understanding its main inputs.
 
@@ -19,7 +19,7 @@ The connected MCP client receives the full JSON schema for each tool. This page 
 | Write       | Adds data or changes state without overwriting existing values             | `records:write` |
 | Destructive | Deletes or overwrites existing data; preview and confirm first             | `records:write` |
 
-Every tool publishes a `title` and the MCP annotations `readOnlyHint`, `destructiveHint` and `openWorldHint`, plus `idempotentHint` where repeating a call has no further effect. The level above follows those annotations: Read tools have `readOnlyHint`, Destructive tools have `destructiveHint`. Updates count as destructive because they overwrite values, so clients that honor `destructiveHint` may ask you to confirm `updateRecord` or `updateRelation`, not only deletes. `syncConnection` is the only tool with `openWorldHint`, because it pulls data from an external source.
+Every tool publishes a `title` and the MCP annotations `readOnlyHint`, `destructiveHint` and `openWorldHint`, plus `idempotentHint` where repeating a call has no further effect. The level above follows those annotations: Read tools have `readOnlyHint`, Destructive tools have `destructiveHint`. Updates count as destructive because they overwrite values, so clients that honor `destructiveHint` may ask you to confirm `updateRecord`, `upsertRecords` or `updateRelation`, not only deletes. `createRecord` and `bulkCreateRecords` only create new records. `syncConnection` is the only tool with `openWorldHint`, because it pulls data from an external source.
 
 Over the hosted OAuth endpoint, a token granted `records:read` sees only the Read tools; a token granted `records:write` also carries `records:read` and sees every tool. See [Permissions](../../../connect/mcp.mdx#permissions).
 
@@ -51,12 +51,13 @@ An asterisk marks a required input.
 | `findUniqRecord` | Read | `labels?`, `where?` | Return exactly one matching record; fail when zero or multiple records match. |
 | `getRecord` | Read | `recordId*` | Fetch one record by ID. |
 | `getRecordsByIds` | Read | `recordIds*` | Fetch multiple records by ID. |
-| `createRecord` | Write | `label*`, `data*`, `transactionId?`, `options?` | Insert or upsert one record. |
+| `createRecord` | Write | `label*`, `data*`, `transactionId?` | Create one new record from flat data. Never changes an existing record; for nested JSON use `bulkCreateRecords`, to update a matching record use `upsertRecords`. |
 | `updateRecord` | Destructive | `recordId*`, `label*`, `data*`, `transactionId?` | Partially update one record while preserving unspecified fields. |
 | `setRecord` | Destructive | `recordId*`, `label*`, `data*`, `transactionId?` | Replace all fields on one record. |
 | `deleteRecord` | Destructive | `recordId*`, `transactionId?` | Delete one record by ID after previewing it with `findRecords`. |
 | `deleteRecordById` | Destructive | `recordId*`, `transactionId?` | Delete one record by ID after previewing it with `getRecord`. |
-| `bulkCreateRecords` | Write | `label*`, `data*`, `transactionId?`, `options?` | Insert or upsert multiple records with the same label; `options.mergeBy` and `options.mergeStrategy` control the upsert. |
+| `bulkCreateRecords` | Write | `label*`, `data*`, `transactionId?`, `options?` | Create multiple new records with the same label; nested objects become linked records. Never changes existing records. `options` takes `returnResult` and `skipEmptyValues`. |
+| `upsertRecords` | Destructive | `label*`, `data*`, `mergeBy*`, `mergeStrategy?`, `transactionId?`, `options?` | Create or update records with the same label, matched on the `mergeBy` fields (`[]` matches on every key). `mergeStrategy: "append"` (default) overwrites the given fields and keeps the rest; `"rewrite"` replaces the whole record. A row with no match creates a new record. |
 | `bulkDeleteRecords` | Destructive | `labels?`, `where*`, `transactionId?` | Delete all records matching a query. Preview with `findRecords` first. |
 | `exportRecords` | Read | `labels?`, `where?`, `limit?`, `orderBy?` | Export matching records as CSV. |
 
@@ -91,11 +92,11 @@ These tools need RushDB Cloud. In direct mode against a self-hosted engine they 
 
 | Tool | Level | Main inputs | Purpose |
 | --- | --- | --- | --- |
-| `smartSearch` | Read | `prompt*`, `currentQuery?` | Turn a natural-language request into a SearchQuery and run it. |
+| `smartSearch` | Read | `prompt*`, `limit?`, `skip?` | Turn a natural-language question into one read-only SQL statement, run it, and return the results with the SQL, a short title and any warnings. Uses AI credits on RushDB Cloud (about 1 per question). |
 | `getJoinCandidates` | Read | `labels?`, `minConfidence?` | Show which properties reference records of another label, with evidence, when the data has no relationships yet. |
 | `listRelationshipPatterns` | Read | none | List inferred patterns, schema relationship summaries, and analysis status. |
 | `analyzeRelationshipPatterns` | Write | none | Queue schema analysis with RushDB Cloud's language model. |
-| `approveRelationshipPattern` | Write | `id*` | Approve and apply a suggested pattern. |
+| `approveRelationshipPattern` | Destructive | `id*` | Approve a suggested pattern and link the matching records in the background. A join pattern replaces the default links between the pairs it links; a retype pattern changes the type of existing default links. |
 | `ignoreRelationshipPattern` | Write | `id*` | Ignore a suggested pattern without applying it. |
 | `deleteRelationshipPattern` | Destructive | `id*`, `deleteExisting?` | Delete a stored pattern and optionally its materialized relationships. |
 
