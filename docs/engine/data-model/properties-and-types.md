@@ -38,6 +38,13 @@ follows.
 | Empty array `[]` | empty array marker | — | Read back as `[]`. |
 | Any other object `{...}` | not a property value | — | Use [nested import](nested-import.md) to turn objects into linked records. |
 
+Dates and times are inferred only from their ISO 8601 form, with every field
+at full width: a four-digit year, two-digit month, day, hour, minute and
+second. Text the form does not match stays a string exactly as written, so a
+lap time `"1:58:31.391"` or a date `"2024-5-1"` is a `string`, not a
+`localtime` `01:58:31.391` or a `date` `2024-05-01`. Name a type with
+`propertyTypes` to store such text as a date or time.
+
 `propertyTypes` uses display names in which integers and floats are both
 `number`. The schema catalog also reports the precise logical types `int64`
 and `float64` where the distinction matters; see
@@ -110,8 +117,9 @@ own.
 
 ## Type inference
 
-When records are written with `putRecord` (`create` mode) or through
-[nested import](nested-import.md), an `options` object controls how string
+When records are written with `putRecord` (any mode), staged in a
+[transaction](../query/transactions.md) or imported ([nested
+import](nested-import.md), CSV), an `options` object controls how string
 values are interpreted:
 
 | Option | Default | Effect |
@@ -119,8 +127,33 @@ values are interpreted:
 | `suggestTypes` | `true` | Strings in an ISO 8601 temporal or duration form are stored as that type (table above). |
 | `convertNumericValuesToNumbers` | `false` | With `suggestTypes` on, numeric strings such as `"42"` or `"4.5"` are stored as numbers. |
 | `skipEmptyValues` | `false` | Empty strings are not stored, and empty strings are removed from arrays (an array left empty is not stored). |
+| `propertyTypes` | absent | `{name: type}`: each named property is stored as that type, never inferred. |
 
-Keep a date-like string as text by turning inference off:
+Keep one date-like string as text while other values are still typed, by
+naming its type:
+
+```bash
+rdb '{"protocolVersion":1,"operation":{"kind":"mutate","mutation":{
+  "kind":"putRecord","mode":"create","label":"Code",
+  "properties":{"value":"2024-05-01","issued":"2024-05-01"},
+  "options":{"propertyTypes":{"value":"string"}}}}}'
+```
+
+`propertyTypes` takes the names reads return in `propertyTypes`: `string`,
+`number`, `boolean`, `date`, `datetime`, `localdatetime`, `localtime`,
+`duration` and `point`. A temporal or duration value is written in its ISO
+8601 form, a point as GeoJSON, a number or boolean as that JSON value; an
+array is typed element by element, and a null stays null. A value of
+another type is `invalid_request` naming the property, and nothing is
+written. So a record read with its `propertyTypes` can be written back with
+every type kept: send the read `properties`, and the read `propertyTypes` as
+`options.propertyTypes`. The engine's internal form of a typed value
+(`{"__date": …}`) is never accepted in a write.
+
+Properties named in `mergeBy` are never inferred either (see
+[Upserts](../query/writing-data.md#upserts)).
+
+Or turn inference off for the whole write:
 
 ```bash
 rdb '{"protocolVersion":1,"operation":{"kind":"mutate","mutation":{
@@ -220,9 +253,14 @@ predicates, sorting and the schema catalog all use the normalised form, so
 > `snake_case`) and use it everywhere. Avoid relying on case to distinguish
 > two properties — it cannot.
 
-Names that start with `__` are reserved for the engine (`__id`, `__label`,
-`__proptypes`, `__score`, …): a write that uses one is `invalid_request`.
-`_id` is an ordinary property. In nested import, `__id` sets the record's id
+Names written with a leading `__` are reserved for the engine (`__id`,
+`__label`, `__proptypes`, `__score`, …): a write that uses one is
+`invalid_request`, so an importer renames such a column (`__Measure` →
+`Measure`). A name that normalises to a system field (`% id` → `__id`,
+`$ label` → `__label`) is refused too, since a query could not tell it from
+the field. Other names led by punctuation are ordinary properties:
+`% Return Rate` (normalised `__return_rate`) and `$ VALUE` are stored and
+queried like any other. `_id` is an ordinary property. In nested import, `__id` sets the record's id
 and the key `$vectors` attaches embeddings.
 
 ## One name, several types
