@@ -483,13 +483,12 @@ curl -s -X POST "$BASE/records/search" \
 
 If you are using the MCP server with Claude or Cursor, follow the same pattern via tool calls:
 
-1. Call `getSchemaMarkdown` — read and understand the output before anything else
-2. Call `getSearchQuerySpec` — load the canonical query structure for the LLM's context
-3. Use `findRecords` with `limit: 3` for sampling, not `limit: 1000`
-4. Use `select` + `groupBy` queries to enumerate categorical values
-5. Add traversal filters one at a time, verifying counts match expectations
+1. Call `getSchemaMarkdown` — read and understand the output before anything else; it starts with how to query the project in SQL
+2. Sample with `runSql` and a small `LIMIT 3`, not `LIMIT 1000`
+3. Enumerate categorical values with `SELECT "field", count(*) … GROUP BY "field"`
+4. Add joins through `rushdb_edges.<type>` one at a time, verifying counts match expectations
 
-The `getQueryBuilderPrompt` tool returns a system prompt you can paste into any LLM session to enforce the schema-first discipline described in this tutorial.
+The server sends its schema-first instructions to every client in the MCP `initialize` response.
 
 ---
 

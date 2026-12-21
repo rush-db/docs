@@ -21,7 +21,7 @@ By the end you will have an OpenClaw agent that can build grounded queries, stor
 
 ## Why both MCP and skills?
 
-The **MCP server** gives OpenClaw the _tools_ — callable functions like `findRecords`, `createRecord`, `getSchemaMarkdown`. Without it, your agent has nothing to call.
+The **MCP server** gives OpenClaw the _tools_ — callable functions like `runSql`, `createRecord`, `getSchemaMarkdown`. Without it, your agent has nothing to call.
 
 The **skills pack** gives OpenClaw the _instructions_ — it teaches the agent _when_ to call which tool, in which order, and how to avoid common mistakes (hallucinated label names, wrong operator syntax, missing discovery steps). The skill is like an expert colleague whispering in your agent's ear.
 
@@ -215,15 +215,14 @@ This skill enforces [the four-step discovery-first workflow](../../../connect/mc
 
 OpenClaw will:
 
-1. Call `getSchemaMarkdown` → get exact label names and field types.
-2. Call `getSearchQuerySpec` → load the operator reference.
-3. Build and execute `findRecords` with the correct `where`, `select`, and date filter.
+1. Call `getSchemaMarkdown` → get exact label names, field types and how to query them in SQL.
+2. Write and run one `runSql` statement with the join, the date filter and the count.
 
-> OpenClaw: [calls getSchemaMarkdown → confirms `ORDER`, `CUSTOMER` labels and `tier`, `createdAt` fields] > [calls getSearchQuerySpec → loads date operator reference] > `[calls findRecords: labels=["ORDER"], select={count:{"$count":"*"}}, where={CUSTOMER:{tier:"enterprise"},createdAt:{$gte:"2025-01-01"}}]` > **Result:** 342 enterprise orders placed in the last 30 days.
+> OpenClaw: [calls getSchemaMarkdown → confirms `ORDER`, `CUSTOMER` labels and `tier`, `createdAt` fields] > `[calls runSql: SELECT count(*) FROM "ORDER" o JOIN rushdb_edges.placed p ON p.__target_id = o.__id JOIN "CUSTOMER" c ON c.__id = p.__source_id WHERE c."tier" = 'enterprise' AND o."createdAt" >= now() - INTERVAL '30 days']` > **Result:** 342 enterprise orders placed in the last 30 days.
 
 **Slash command tip:**
 
-Type `/rushdb-query-builder` at the start of sessions where you know you will be building several queries — this pre-loads the skill instructions into context and keeps them pinned across multiple turns.
+Type `/rushdb-sql-query` at the start of sessions where you know you will be asking several questions — this pre-loads the skill instructions into context and keeps them pinned across multiple turns.
 
 ---
 
@@ -242,7 +241,7 @@ This skill selects the correct persistent-memory layer. With `@rushdb/openclaw-m
 
 > You (next day): What architecture decisions have we made for the new project?
 
-> OpenClaw: `[calls findRecords: labels=["DECISION"], where={$relation:{label:"PROJECT",where:{name:{$contains:"new project"}}}}]`
+> OpenClaw: `[calls runSql: SELECT d.__id, d."title" FROM "DECISION" d JOIN rushdb_edges.for_project r ON r.__source_id = d.__id JOIN "PROJECT" p ON p.__id = r.__target_id WHERE p."name" ILIKE '%new project%']`
 > Found 3 decisions. The most recent: **Graph-backed architecture** (confidence: high, recorded 2025-06-21). Reasoning: need for relationship traversal and agent memory patterns.
 
 **Multi-agent tip:** Store memory records in a shared RushDB project. Every agent (different workspaces, devices) that has the MCP server connected to that project shares the same structured memory.
