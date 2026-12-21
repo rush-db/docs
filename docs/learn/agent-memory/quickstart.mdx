@@ -216,8 +216,8 @@ Set up RushDB as my persistent memory layer. Follow these steps in order.
 
 INITIALIZE
 1. Call getSchemaMarkdown to check existing memory labels and record counts.
-2. If SESSION labels already exist, call findRecords with labels:["SESSION"],
-   orderBy:{startedAt:"desc"}, limit:1 and summarize the most recent session.
+2. If SESSION labels already exist, call runSql with
+   SELECT * FROM "SESSION" ORDER BY "startedAt" DESC LIMIT 1 and summarize the most recent session.
 3. Create a SESSION record for this conversation:
    {
      "label": "SESSION",
@@ -241,7 +241,7 @@ IMPORT EXISTING IDENTITY (if applicable)
 
 CONFIRM
 6. Call getSchemaMarkdown again and report what labels exist with record counts.
-7. Run a test recall: findRecords with labels:["PREFERENCE"] limit:5
+7. Run a test recall: runSql with SELECT * FROM "PREFERENCE" LIMIT 5
 ```
 
 ---

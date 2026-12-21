@@ -159,11 +159,14 @@ echo "$RUSHDB_TOKEN"   # the value for RUSHDB_ENGINE_TOKEN
 
 Direct mode offers every tool whose work the engine does:
 - schema discovery;
-- record reads and writes, with ordering, projections and aggregations;
+- read-only SQL with `runSql`;
+- record reads and writes;
 - relationships, labels and properties;
 - bulk import and CSV export;
 - text indexes and keyword search;
 - external vector indexes, with vector and hybrid search by a `queryVector` you supply.
+
+`runSql` needs the engine to run SQL: `sql` must be among `rushdb serve --languages`. The default set includes it; if you pass `--languages`, list `sql` too (for example `--languages cypher,sql`). Without it, `runSql` answers with how to enable it. In direct mode the schema read has no SQL guide, so the server instructions carry the essentials.
 
 The RushDB Cloud tools are not listed, and are refused if called: `smartSearch` (natural-language search), the relationship-pattern tools, and anything that needs managed embeddings (a text `query` for vector search, managed indexes).
 
@@ -183,7 +186,7 @@ A new project or engine returns an empty schema. That still confirms the connect
 
 ## How the agent answers questions: SQL
 
-By default the server gives the agent the shortest path from a question to an answer, with no query language to learn first:
+The server gives the agent the shortest path from a question to an answer, with no query language to learn first:
 
 1. `getSchemaMarkdown` once per session. It starts with how to query the project in SQL, then lists labels with record counts, properties with types and sample values or ranges, relationships, the project's [certified metrics and filters](../learn/search-query/definitions.mdx), and data sources.
 2. `runSql` with one read-only `SELECT`. Labels are tables (`"Person"`), properties are columns plus `__id`, and relationship type `T` is the table `rushdb_edges.t`, joined on `__source_id` / `__target_id`.
@@ -191,14 +194,13 @@ By default the server gives the agent the shortest path from a question to an an
 
 `runSql` is read-only (the engine refuses anything but a `SELECT`), runs under a time limit and scan and size caps, returns at most 1,000 rows per page, and is free on every plan. `smartSearch`, which writes the SQL on the server, stays available and uses AI credits.
 
-### Classic toolset
+### Tools that filter with `where`
 
-The default toolset does not list the SearchQuery read tools (`findRecords`, `findRelationships`, `findLabels`, `findProperties`, `findPropertyById`, `propertyValues`, `getSchema`, `getQueryBuilderPrompt`, `findOneRecord`, `findUniqRecord`); they stay callable by name. For every tool and the SearchQuery-first instructions:
+`bulkDeleteRecords`, `exportRecords`, `findOneRecord`, `findUniqRecord`, `findRelationships`, `findLabels` and `findProperties` filter with a SearchQuery `where`. Each states the syntax in its own description, so no spec needs loading first.
 
-- Hosted: connect to `https://mcp.rushdb.com/mcp?tools=classic`.
-- Local: set `RUSHDB_MCP_TOOLS=classic`.
-
-Direct mode against a self-hosted engine always uses the classic toolset: call `getSearchQuerySpec` before building `findRecords` queries with dates, metrics, `groupBy`, relationship traversal or vector search. Clients with MCP Prompts support can fetch `rushdb.queryBuilder` at session start; others can call `getQueryBuilderPrompt`.
+:::caution Changed in `@rushdb/mcp-server` 3.9
+`findRecords`, `getSearchQuerySpec` and `getQueryBuilderPrompt` were removed. Answer questions with `getSchemaMarkdown` and `runSql`: counts, lists, filters, rankings, groupings and joins are one `SELECT`. The toolset switch (`RUSHDB_MCP_TOOLS`, `?tools=classic`) was removed too.
+:::
 
 ## Local configuration reference
 
@@ -206,7 +208,6 @@ Direct mode against a self-hosted engine always uses the classic toolset: call `
 | --------------------- | ------ | -------- | ------------------------------- | ---------------------------------------------------- |
 | `RUSHDB_API_KEY`      | Cloud  | yes      | —                               | RushDB Cloud API key                                 |
 | `RUSHDB_API_URL`      | Cloud  | no       | `https://api.rushdb.com/api/v1` | A RushDB Cloud API endpoint other than the default   |
-| `RUSHDB_MCP_TOOLS`    | Cloud  | no       | `sql`                           | `classic` lists every tool with SearchQuery-first instructions |
 | `RUSHDB_MODE`         | Direct | yes      | —                               | Set to `direct`                                      |
 | `RUSHDB_ENGINE_URL`   | Direct | yes      | —                               | The engine's base URL, e.g. `http://127.0.0.1:3000`  |
 | `RUSHDB_ENGINE_TOKEN` | Direct | yes      | —                               | The engine token                                     |
@@ -222,7 +223,6 @@ Treat `RUSHDB_API_KEY` and `RUSHDB_ENGINE_TOKEN` like passwords. Inject them thr
 | -------------------------------------- | --------------------------------------------------------------------------------------- |
 | Discover a schema                      | `getSchemaMarkdown`                                                                     |
 | Answer a question                      | `runSql`                                                                                |
-| Build a SearchQuery (classic toolset)  | `getSearchQuerySpec`, `findRecords`                                                     |
 | Read or write records                  | `getRecord`, `createRecord`, `updateRecord`, `setRecord`                                |
 | Connect records                        | `findRelationships`, `attachRelation`, `detachRelation`                                 |
 | Work in batches                        | `bulkCreateRecords`, `bulkDeleteRecords`, `exportRecords`                               |
@@ -245,8 +245,9 @@ Each MCP tool publishes its input schema to the connected client. See [All MCP T
 | A tool is missing in direct mode         | It needs RushDB Cloud; see the [tool catalog](../learn/reference/mcp/tools.mdx).                           |
 | A query uses the wrong label or property | Call `getSchemaMarkdown` again and use the case-sensitive names it returns.                                |
 | A SQL statement is refused               | The error names the problem and a hint: use the tables and columns `getSchemaMarkdown` lists, filter earlier or add a `LIMIT` after a time limit. |
-| `findRecords` is not listed              | Expected in the default SQL toolset. Use `runSql`, or connect with `?tools=classic` / `RUSHDB_MCP_TOOLS=classic`. |
-| A structured query fails validation      | Call `getSearchQuerySpec` and rebuild the query from the documented operators.                             |
+| `findRecords` is not listed              | Removed in 3.9. Answer the question with `runSql`.                                                         |
+| A `where` filter fails validation        | Rebuild it from the syntax in the tool's description, with names from `getSchemaMarkdown`.                 |
+| `runSql` says SQL is not enabled         | Direct mode: restart the engine with `sql` among `--languages`.                                            |
 
 ---
 

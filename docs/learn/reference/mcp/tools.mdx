@@ -2,12 +2,12 @@
 sidebar_position: 1
 title: MCP tools reference
 sidebar_label: All tools
-description: All 57 RushDB MCP tools grouped by task, with safety levels, OAuth scopes and main inputs for discovery, records, relationships, search and Cloud-only features.
+description: All 55 RushDB MCP tools grouped by task, with safety levels, OAuth scopes and main inputs for discovery, records, relationships, search and Cloud-only features.
 ---
 
 # MCP tools
 
-RushDB MCP exposes 57 tools on RushDB Cloud; in direct mode against a self-hosted engine, the 12 Cloud-only tools are not listed. Names below use the exact lower camel case identifiers published in the MCP manifest.
+RushDB MCP exposes 55 tools on RushDB Cloud; in direct mode against a self-hosted engine, the 12 Cloud-only tools are not listed. Names below use the exact lower camel case identifiers published in the MCP manifest.
 
 The connected MCP client receives the full JSON schema for each tool. This page is the quick reference for choosing the correct tool and understanding its main inputs.
 
@@ -25,11 +25,17 @@ Over the hosted OAuth endpoint, a token granted `records:read` sees only the Rea
 
 An asterisk marks a required input.
 
+## Answering questions
+
+| Tool | Level | Main inputs | Purpose |
+| --- | --- | --- | --- |
+| `runSql` | Read | `sql*`, `limit?`, `skip?` | Run one read-only SQL `SELECT` over the project and return `columns`, `rows` and `hasMore`. A refused statement returns its reason, code and a hint. Free. Works in direct mode when the engine runs SQL (`sql` among `--languages`). |
+
 ## Discovery and properties
 
 | Tool | Level | Main inputs | Purpose |
 | --- | --- | --- | --- |
-| `getSchemaMarkdown` | Read | `labels?`, `force?`, `dialect?` | Return the complete graph schema as compact Markdown, with the certified definitions and data sources. Call once at session start. `dialect: "sql"` (the default toolset's default) leads with how to query the project in SQL. |
+| `getSchemaMarkdown` | Read | `labels?`, `force?`, `dialect?` | Return the complete graph schema as compact Markdown, with the certified definitions and data sources. Call once at session start. It leads with how to query the project in SQL; `dialect: "searchQuery"` adds property ids. |
 | `getSchema` | Read | `labels?`, `force?` | Return structured schema JSON, including property IDs and vector indexes. |
 | `findLabels` | Read | `where?`, `limit?`, `skip?`, `orderBy?` | List or filter record labels and counts. |
 | `findProperties` | Read | `where?`, `limit?`, `skip?`, `orderBy?` | Discover property names, types, IDs, and record counts. |
@@ -39,14 +45,11 @@ An asterisk marks a required input.
 | `resolveNames` | Read | `text*`, `limit?` | Suggest the real label or property behind a name that is not in the schema. |
 | `propertyValues` | Read | `propertyId*`, `query?`, `orderBy?`, `limit?`, `skip?` | Return numeric or date ranges, or distinct string and boolean values. |
 | `deleteProperty` | Destructive | `propertyId*` | Permanently remove a property and its values from all records. |
-| `getSearchQuerySpec` | Read | none | Return the complete SearchQuery syntax reference. |
-| `getQueryBuilderPrompt` | Read | none | Return the built-in discovery-first query builder prompt. |
 
 ## Records
 
 | Tool | Level | Main inputs | Purpose |
 | --- | --- | --- | --- |
-| `findRecords` | Read | `labels?`, `where?`, `limit?`, `skip?`, `orderBy?`, `select?`, `groupBy?` | Search records and run grouped metrics queries. |
 | `findOneRecord` | Read | `labels?`, `where?` | Return the first matching record for entity resolution probes. |
 | `findUniqRecord` | Read | `labels?`, `where?` | Return exactly one matching record; fail when zero or multiple records match. |
 | `getRecord` | Read | `recordId*` | Fetch one record by ID. |
@@ -54,11 +57,11 @@ An asterisk marks a required input.
 | `createRecord` | Write | `label*`, `data*`, `transactionId?` | Create one new record from flat data. Never changes an existing record; for nested JSON use `bulkCreateRecords`, to update a matching record use `upsertRecords`. |
 | `updateRecord` | Destructive | `recordId*`, `label*`, `data*`, `transactionId?` | Partially update one record while preserving unspecified fields. |
 | `setRecord` | Destructive | `recordId*`, `label*`, `data*`, `transactionId?` | Replace all fields on one record. |
-| `deleteRecord` | Destructive | `recordId*`, `transactionId?` | Delete one record by ID after previewing it with `findRecords`. |
+| `deleteRecord` | Destructive | `recordId*`, `transactionId?` | Delete one record by ID after showing it to the user. |
 | `deleteRecordById` | Destructive | `recordId*`, `transactionId?` | Delete one record by ID after previewing it with `getRecord`. |
 | `bulkCreateRecords` | Write | `label*`, `data*`, `transactionId?`, `options?` | Create multiple new records with the same label; nested objects become linked records. Never changes existing records. `options` takes `returnResult` and `skipEmptyValues`. |
 | `upsertRecords` | Destructive | `label*`, `data*`, `mergeBy*`, `mergeStrategy?`, `transactionId?`, `options?` | Create or update records with the same label, matched on the `mergeBy` fields (`[]` matches on every key). `mergeStrategy: "append"` (default) overwrites the given fields and keeps the rest; `"rewrite"` replaces the whole record. A row with no match creates a new record. |
-| `bulkDeleteRecords` | Destructive | `labels?`, `where*`, `transactionId?` | Delete all records matching a query. Preview with `findRecords` first. |
+| `bulkDeleteRecords` | Destructive | `labels?`, `where*`, `transactionId?` | Delete all records matching a query. Preview with `runSql` first. |
 | `exportRecords` | Read | `labels?`, `where?`, `limit?`, `orderBy?` | Export matching records as CSV. |
 
 ## Relationships
@@ -100,7 +103,6 @@ These tools need RushDB Cloud. In direct mode against a self-hosted engine they 
 
 | Tool | Level | Main inputs | Purpose |
 | --- | --- | --- | --- |
-| `runSql` | Read | `sql*`, `limit?`, `skip?` | Run one read-only SQL `SELECT` over the project and return `columns`, `rows` and `hasMore`. A refused statement returns its reason, code and a hint. Free. |
 | `smartSearch` | Read | `prompt*`, `limit?`, `skip?` | Turn a natural-language question into one read-only SQL statement, run it, and return the results with the SQL, a short title and any warnings. Uses AI credits on RushDB Cloud (about 1 per question). |
 | `getJoinCandidates` | Read | `labels?`, `minConfidence?` | Show which properties reference records of another label, with evidence, when the data has no relationships yet. |
 | `listRelationshipPatterns` | Read | none | List inferred patterns, schema relationship summaries, and analysis status. |
@@ -127,15 +129,13 @@ These tools need RushDB Cloud. In direct mode they are not listed, and a call is
 | --- | --- | --- | --- |
 | `helpAddToClient` | Read | none | Return instructions for adding RushDB MCP to a client. |
 
-## Toolsets
+## Filtering with `where`
 
-The server lists one of two toolsets. **SQL** (the default) answers questions with `getSchemaMarkdown` and `runSql`, and does not list `findRecords`, `findRelationships`, `findLabels`, `findProperties`, `findPropertyById`, `propertyValues`, `getSchema`, `getQueryBuilderPrompt`, `findOneRecord` or `findUniqRecord` (they stay callable by name). **Classic** lists every tool with SearchQuery-first instructions: `?tools=classic` on the hosted URL, `RUSHDB_MCP_TOOLS=classic` locally, and always in direct mode. See [How the agent answers questions](../../../connect/mcp.mdx#how-the-agent-answers-questions-sql).
+`bulkDeleteRecords`, `exportRecords`, `findOneRecord`, `findUniqRecord`, `findRelationships`, `findLabels` and `findProperties` take a SearchQuery `where`, and each states the syntax in its own description. `@rushdb/mcp-server` 3.9 removed `findRecords`, `getSearchQuerySpec` and `getQueryBuilderPrompt`, and the toolset switch (`RUSHDB_MCP_TOOLS`, `?tools=`); questions go to `runSql`. See [How the agent answers questions](../../../connect/mcp.mdx#how-the-agent-answers-questions-sql).
 
 ## Query rules
 
 - Never guess labels or property names. Start with `getSchemaMarkdown`.
 - Answer questions with one `runSql` statement; aggregate in SQL rather than counting rows.
-- Classic toolset: call `getSearchQuerySpec` before complex `findRecords` queries.
-- Do not pass `limit` with `select`; it restricts the record scan and produces incorrect metrics.
-- For a simple count, read `total` from `findRecords`.
+- Join relationships through `rushdb_edges.<type>` on `__source_id` / `__target_id`.
 - Preview and explicitly confirm destructive operations.

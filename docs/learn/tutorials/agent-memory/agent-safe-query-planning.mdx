@@ -21,12 +21,11 @@ The fix is a disciplined execution loop: load the schema first, learn the query 
 ```mermaid
 flowchart TD
   A([Start]) --> B[Load schema\ngetSchemaMarkdown]
-  B --> C[Load query spec\ngetSearchQuerySpec]
-  C --> D{Labels and properties\nknown?}
+  B --> D{Labels and properties\nknown?}
   D -- No --> E[Re-check schema\nRefine label names]
   E --> D
   D -- Yes --> F[Build query from\nvalidated params]
-  F --> G[Execute query\nfindRecords]
+  F --> G[Execute query\nrunSql or records.find]
   G --> H{Results\nnon-empty?}
   H -- No --> I[Widen filter\nCheck $exists / values]
   I --> F
@@ -307,12 +306,12 @@ curl -s -X POST "$BASE/records/search" \
 
 ## Step 4: Use the MCP query builder prompt in agent sessions
 
-RushDB's MCP server provides a `getQueryBuilderPrompt` tool that returns a system prompt enforcing schema-first behavior. Inject it into your agent's system message.
+RushDB's MCP server sends a system prompt enforcing schema-first behavior as its `instructions` in the MCP `initialize` response, and as the prompt `rushdb.queryBuilder` for clients with MCP Prompts support. Most clients inject it automatically.
 
 **In Claude or Cursor:**
 
 ```
-Use the getQueryBuilderPrompt tool to load your operating instructions before making any queries.
+Call getSchemaMarkdown before making any queries, then answer with one runSql statement.
 ```
 
 **In code:**
@@ -322,11 +321,11 @@ Use the getQueryBuilderPrompt tool to load your operating instructions before ma
 
 ```typescript
 // For agents that call the MCP server programmatically
-// The query builder prompt is returned by the getQueryBuilderPrompt MCP tool
+// The query builder prompt is the server's initialize `instructions` (or prompts/get rushdb.queryBuilder)
 // Inject it as system context alongside the schema markdown
 
 const systemPrompt = [
-  queryBuilderPrompt, // from getQueryBuilderPrompt MCP tool
+  queryBuilderPrompt, // the MCP server's instructions
   '',
   '## Current Schema',
   schemaContext // from getSchemaMarkdown
@@ -339,7 +338,7 @@ const systemPrompt = [
 ```python
 # Same pattern in Python — build system context from both sources
 system_prompt = "\n".join([
-    query_builder_prompt,   # from getQueryBuilderPrompt MCP tool
+    query_builder_prompt,   # the MCP server's instructions
     "",
     "## Current Schema",
     schema_context          # from get_schema_markdown()

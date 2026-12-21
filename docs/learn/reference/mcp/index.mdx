@@ -32,10 +32,10 @@ The hosted endpoint uses OAuth. Read tools need `records:read`; write and destru
 
 ## Start here
 
-The server exposes a discovery-first workflow:
+The server exposes a schema-first workflow:
 
-1. Call `getSchemaMarkdown` once at the start of a session.
-2. Call `getSearchQuerySpec` before building queries with dates, metrics, `groupBy`, relationship traversal, or vectors.
+1. Call `getSchemaMarkdown` once at the start of a session. It starts with how to query the project in SQL.
+2. Answer each question with one read-only SQL statement (`runSql`).
 3. Use exact label and property names returned by discovery tools.
 4. Preview and confirm destructive operations before calling them.
 
@@ -43,10 +43,10 @@ The server exposes a discovery-first workflow:
 
 | Page                                                                       | Description                                                   |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| [All MCP Tools](./tools.mdx)                                | Complete catalog of all 57 tools, grouped by task             |
+| [All MCP Tools](./tools.mdx)                                | Complete catalog of all 55 tools, grouped by task             |
 | [MCP Setup](../../../connect/mcp.mdx)                                                  | Hosted OAuth, local client configuration, and troubleshooting |
 | [Suggested Relationship Patterns](../../relationships/suggested-patterns.mdx) | Review and apply inferred relationship structures             |
 
 ## Prompt
 
-Clients with MCP Prompts support can fetch `rushdb.queryBuilder`. Clients without prompt support can call `getQueryBuilderPrompt` to retrieve the same discovery-first instructions.
+Clients with MCP Prompts support can fetch `rushdb.queryBuilder`. Every client also receives the same instructions in the `initialize` response.
