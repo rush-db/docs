@@ -29,7 +29,7 @@ An asterisk marks a required input.
 
 | Tool | Level | Main inputs | Purpose |
 | --- | --- | --- | --- |
-| `getSchemaMarkdown` | Read | `labels?`, `force?` | Return the complete graph schema as compact Markdown. Call once at session start. |
+| `getSchemaMarkdown` | Read | `labels?`, `force?`, `dialect?` | Return the complete graph schema as compact Markdown, with the certified definitions and data sources. Call once at session start. `dialect: "sql"` (the default toolset's default) leads with how to query the project in SQL. |
 | `getSchema` | Read | `labels?`, `force?` | Return structured schema JSON, including property IDs and vector indexes. |
 | `findLabels` | Read | `where?`, `limit?`, `skip?`, `orderBy?` | List or filter record labels and counts. |
 | `findProperties` | Read | `where?`, `limit?`, `skip?`, `orderBy?` | Discover property names, types, IDs, and record counts. |
@@ -100,6 +100,7 @@ These tools need RushDB Cloud. In direct mode against a self-hosted engine they 
 
 | Tool | Level | Main inputs | Purpose |
 | --- | --- | --- | --- |
+| `runSql` | Read | `sql*`, `limit?`, `skip?` | Run one read-only SQL `SELECT` over the project and return `columns`, `rows` and `hasMore`. A refused statement returns its reason, code and a hint. Free. |
 | `smartSearch` | Read | `prompt*`, `limit?`, `skip?` | Turn a natural-language question into one read-only SQL statement, run it, and return the results with the SQL, a short title and any warnings. Uses AI credits on RushDB Cloud (about 1 per question). |
 | `getJoinCandidates` | Read | `labels?`, `minConfidence?` | Show which properties reference records of another label, with evidence, when the data has no relationships yet. |
 | `listRelationshipPatterns` | Read | none | List inferred patterns, schema relationship summaries, and analysis status. |
@@ -126,10 +127,15 @@ These tools need RushDB Cloud. In direct mode they are not listed, and a call is
 | --- | --- | --- | --- |
 | `helpAddToClient` | Read | none | Return instructions for adding RushDB MCP to a client. |
 
+## Toolsets
+
+The server lists one of two toolsets. **SQL** (the default) answers questions with `getSchemaMarkdown` and `runSql`, and does not list `findRecords`, `findRelationships`, `findLabels`, `findProperties`, `findPropertyById`, `propertyValues`, `getSchema`, `getQueryBuilderPrompt`, `findOneRecord` or `findUniqRecord` (they stay callable by name). **Classic** lists every tool with SearchQuery-first instructions: `?tools=classic` on the hosted URL, `RUSHDB_MCP_TOOLS=classic` locally, and always in direct mode. See [How the agent answers questions](../../../connect/mcp.mdx#how-the-agent-answers-questions-sql).
+
 ## Query rules
 
 - Never guess labels or property names. Start with `getSchemaMarkdown`.
-- Call `getSearchQuerySpec` before complex `findRecords` queries.
+- Answer questions with one `runSql` statement; aggregate in SQL rather than counting rows.
+- Classic toolset: call `getSearchQuerySpec` before complex `findRecords` queries.
 - Do not pass `limit` with `select`; it restricts the record scan and produces incorrect metrics.
 - For a simple count, read `total` from `findRecords`.
 - Preview and explicitly confirm destructive operations.
